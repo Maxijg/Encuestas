@@ -6,6 +6,9 @@ import PreguntaMultiple from "./pregunta_multiple";
 
 import FinEncuesta     from "./fin_encuesta";
 import "./estiloEncuesta.css"
+
+const API = import.meta.env.VITE_API_URL || "http://localhost:8080";
+
 function App() {
  const [preguntas, setPreguntas] = useState(null);
  const [preguntaActualId, setIDPreguntaActual] = useState(0);
@@ -17,7 +20,7 @@ function App() {
     setIDPreguntaActual(preguntaActualId + 1);
     if (preguntaActualId + 1 === preguntas.length) { 
         console.log("respuestas: " , respuestasActualizadas , "id: ", preguntaActualId)
-        fetch("http://localhost:8080/api/responder", {
+        fetch("${API}/api/responder", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(respuestasActualizadas)
@@ -28,7 +31,7 @@ function App() {
 
  //Fechear la encuesta
     useEffect(() => {
-    fetch("http://localhost:8080/api/preguntas")
+    fetch("${API}/api/preguntas")
         .then(res => res.json())
         .then(data => {
             console.log("Datos recibidos:", data);
