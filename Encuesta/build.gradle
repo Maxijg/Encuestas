@@ -1,8 +1,8 @@
 plugins {
-    id 'java'
+    id 'application'
 }
 
-group = 'org.example'
+group = 'org'
 version = '1.0-SNAPSHOT'
 
 repositories {
@@ -20,6 +20,10 @@ dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.1'
 }
 
+application {
+    mainClass = 'org.Main'
+    applicationName = 'encuestas'
+}
 test {
     useJUnitPlatform()
 }

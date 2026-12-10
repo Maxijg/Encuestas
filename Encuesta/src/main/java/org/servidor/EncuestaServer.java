@@ -20,20 +20,28 @@ public class EncuestaServer {
     }
     private Stack<Encuesta> encuestasActivas = new Stack<Encuesta>();
 
+
     public Javalin create(){
+        String frontend = System.getenv("FRONTEND_URL");
+
         Javalin appServer = Javalin.create(configuracion ->{
             configuracion.bundledPlugins.enableCors(cors ->
-                    cors.addRule(it -> it.anyHost())
+                    cors.addRule(it ->{
+                        if (frontend != null) it.allowHost(frontend);
+                        else it.anyHost();
+                    })
             );
         });
+
+
         appServer.get("api/preguntas", this::responderPedidoDePreguntas);
         appServer.get("/api/respuestas",this::responderPedidoDeRespuestas);
         appServer.post("api/responder",this::responderUnaPreguntaActual);
         return appServer;
     }
 
-    public void start(Javalin unaApp) {
-        unaApp.start(8080);
+    public void start(Javalin unaApp,int un_puerto) {
+        unaApp.start(un_puerto);
     }
 
     private void responderPedidoDePreguntas(io.javalin.http.Context contexto) {
