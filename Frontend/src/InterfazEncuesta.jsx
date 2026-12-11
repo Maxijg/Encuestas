@@ -20,7 +20,7 @@ function App() {
     setIDPreguntaActual(preguntaActualId + 1);
     if (preguntaActualId + 1 === preguntas.length) { 
         console.log("respuestas: " , respuestasActualizadas , "id: ", preguntaActualId)
-        fetch("${API}/api/responder", {
+        fetch(`${API}/api/responder`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(respuestasActualizadas)
@@ -31,7 +31,7 @@ function App() {
 
  //Fechear la encuesta
     useEffect(() => {
-    fetch("${API}/api/preguntas")
+    fetch(`${API}/api/preguntas`)
         .then(res => res.json())
         .then(data => {
             console.log("Datos recibidos:", data);
