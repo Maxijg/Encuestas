@@ -1,168 +1,83 @@
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.modelo.*;
-import org.serializadores.DatosPregunta;
+import org.modelo.Encuesta;
+import org.modelo.EstadoEncuesta;
+import org.modelo.FormatoExport;
+import org.modelo.Pregunta;
+import org.modelo.Respuesta;
+import org.modelo.ValorRespuesta;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
+/** Validación de envíos completos y de la definición de una encuesta. */
 public class TestEncuesta {
+
     @Test
-    public void test01EncuestaRespondoPrimeraPregunta(){
-        Pregunta[] preguntas = {new Pregunta("")};
-
-        Encuesta encuesta_1 = new Encuesta(preguntas);
-
-        Assertions.assertDoesNotThrow(()->{
-            Pregunta primeraPregunta = encuesta_1.hacerPregunta();
-            primeraPregunta.responder("");
-        });
+    void envioValidoNoTieneErrores() {
+        Assertions.assertEquals(Map.of(), Fixtures.publicada().validar(Fixtures.respuestasValidas()));
     }
 
     @Test
-    public void test02EncuestaResponderVariasPreguntas(){
-        Pregunta[] preguntas = {new Pregunta(""),new Pregunta("")};
-
-        Encuesta encuesta_1 = new Encuesta(preguntas);
-
-        Assertions.assertDoesNotThrow(()->{
-            Pregunta primeraPregunta = encuesta_1.hacerPregunta();
-            primeraPregunta.responder("");
-            Pregunta siguientePregunta = encuesta_1.hacerPregunta();
-            siguientePregunta.responder("adasdad");
-        });
+    void faltanObligatoriasDaErrorPorPregunta() {
+        Map<String, List<String>> errores = Fixtures.publicada().validar(List.of());
+        Assertions.assertTrue(errores.containsKey(Fixtures.P_SEXO.toString()));
+        Assertions.assertTrue(errores.containsKey(Fixtures.P_EDAD.toString()));
+        // P7 no es obligatoria
+        Assertions.assertFalse(errores.containsKey(Fixtures.P_COLORES.toString()));
     }
 
     @Test
-    public void test03LasPreguntasSalenEnOrden(){
-        Pregunta[] preguntas = {new Pregunta(""),new Pregunta(""),new Pregunta(""),new Pregunta("")};
+    void preguntaDeOtraEncuestaEsErrorGeneral() {
+        List<ValorRespuesta> valores = new ArrayList<>(Fixtures.respuestasValidas());
+        valores.add(new ValorRespuesta(UUID.randomUUID(), List.of(1), null));
+        Assertions.assertTrue(Fixtures.publicada().validar(valores).containsKey(Encuesta.ERROR_GENERAL));
+    }
 
-        Encuesta encuesta_1 = new Encuesta(preguntas);
+    @Test
+    void preguntaRespondidaDosVecesEsError() {
+        List<ValorRespuesta> valores = new ArrayList<>(Fixtures.respuestasValidas());
+        valores.add(new ValorRespuesta(Fixtures.P_SEXO, List.of(2), null));
+        Assertions.assertTrue(Fixtures.publicada().validar(valores).containsKey(Fixtures.P_SEXO.toString()));
+    }
 
-        for (Pregunta pregunta : preguntas){
-            Assertions.assertTrue(pregunta == encuesta_1.hacerPregunta());
+    @Test
+    void normalizarOmiteLasNoRespondidas() {
+        List<Respuesta> respuestas = Fixtures.publicada().normalizar(Fixtures.respuestasValidas());
+        Assertions.assertEquals(4, respuestas.size());
+        Assertions.assertTrue(respuestas.stream().noneMatch(r -> r.preguntaId().equals(Fixtures.P_COLORES)));
+    }
+
+    @Test
+    void definicionDetectaCodigosDePreguntaRepetidos() {
+        List<Pregunta> preguntas = List.of(
+                new Pregunta(UUID.randomUUID(), "P1", "Uno", true, null),
+                new Pregunta(UUID.randomUUID(), "p1", "Dos", true, null));
+        Encuesta encuesta = new Encuesta(UUID.randomUUID(), "s", "Título", "", EstadoEncuesta.BORRADOR,
+                FormatoExport.CODIGO, Fixtures.AHORA, null, null, preguntas);
+        Assertions.assertFalse(encuesta.validarDefinicion().isEmpty());
+    }
+
+    @Test
+    void definicionExigeTitulo() {
+        Encuesta sinTitulo = new Encuesta(UUID.randomUUID(), "s", " ", "", EstadoEncuesta.BORRADOR,
+                FormatoExport.CODIGO, Fixtures.AHORA, null, null, List.of());
+        Assertions.assertFalse(sinTitulo.validarDefinicion().isEmpty());
+    }
+
+    @Test
+    void duplicarDaUnBorradorConIdsNuevos() {
+        Encuesta original = Fixtures.publicada();
+        Encuesta copia = original.duplicar(UUID.randomUUID(), "otro", Fixtures.AHORA, "yo");
+        Assertions.assertEquals(EstadoEncuesta.BORRADOR, copia.estado());
+        Assertions.assertNull(copia.publicadaEn());
+        Assertions.assertEquals(original.preguntas().size(), copia.preguntas().size());
+        for (int i = 0; i < copia.preguntas().size(); i++) {
+            Assertions.assertNotEquals(original.preguntas().get(i).id(), copia.preguntas().get(i).id());
+            Assertions.assertEquals(original.preguntas().get(i).codigo(), copia.preguntas().get(i).codigo());
+            Assertions.assertEquals(original.preguntas().get(i).tipo(), copia.preguntas().get(i).tipo());
         }
     }
-
-    @Test
-    public void test04NoSePuedePreguntarSiYaSeHizoLaUltimaPreunta(){
-        Pregunta[] preguntas = {new Pregunta("")};
-
-        Encuesta encuesta_1 = new Encuesta(preguntas);
-
-        encuesta_1.hacerPregunta();
-
-        Assertions.assertThrows(RuntimeException.class,()->{
-            encuesta_1.hacerPregunta();
-        });
-    }
-
-    @Test
-    public void test05EncuestaDevuelvelasRespuestasVaciasSiNoSeRespondio(){
-        Pregunta[] preguntas = {new Pregunta("")};
-
-        Encuesta encuesta_1 = new Encuesta(preguntas);
-        ArrayList<String> respuestas = encuesta_1.respuestas();
-        Assertions.assertTrue(respuestas.isEmpty());
-
-    }
-
-    @Test
-    public void test06EncustaDevuelveLaRespuesta(){
-        Pregunta[] preguntas = {new Pregunta("")};
-
-        Encuesta encuesta_1 = new Encuesta(preguntas);
-
-        Pregunta pregunta_1 = encuesta_1.hacerPregunta();
-
-        pregunta_1.responder("hola");
-
-        ArrayList<String> respuestas = encuesta_1.respuestas();
-
-        Assertions.assertEquals( new ArrayList<>(List.of("hola")),respuestas);
-    }
-
-    @Test
-    public void test07EncuestaDevuelveLatodasRespuestas(){
-        Pregunta[] preguntas ={new Pregunta(""),
-                              new PreguntaRespuestasCerradas("",new String[]{"si","no"}),
-                              new PreguntaSemiCerradaSemiAbierta("",new String[]{"inicial","primario","secundario"}),
-                              new PreguntaRespuestaMultiple("",new String[]{"Lunes","Martes","Miercoles","Jueves","Viernes"})
-        };
-
-        Encuesta encuesta_1 = new Encuesta(preguntas);
-        encuesta_1.hacerPregunta().responder("Hola");
-        encuesta_1.hacerPregunta().responder("no");
-        encuesta_1.hacerPregunta().responder("terciaro");
-        Pregunta pregunta = encuesta_1.hacerPregunta();
-        pregunta.responder("Viernes");
-        pregunta.responder("Sabado");
-
-        Assertions.assertEquals(new ArrayList<>(List.of("Hola","no","terciaro","Viernes","Sabado")), encuesta_1.respuestas());
-
-        }
-
-        @Test
-        void test08SerializarEnUnJSON(){
-        Encuesta encuesta = new Encuesta(new Pregunta[]{
-                new Pregunta("¿Como estas?"),
-                new Pregunta("¿Numero de DNI?")
-        });
-
-        ArrayList<DatosPregunta> preguntas_stream = encuesta.preguntasListadas();
-
-        ObjectMapper mapper = new ObjectMapper();
-        try{
-            String js = mapper.writeValueAsString(preguntas_stream);
-            Assertions.assertFalse(js.isEmpty());
-        }
-        catch (Exception error){
-            throw new RuntimeException("Fallo al escribir");
-        }
-
-     }
-
-     @Test
-    void test09SerializarEncuestaTerminadaJSON(){
-         Encuesta encuesta = new Encuesta(new Pregunta[]{
-                 new Pregunta("¿Como estas?"),
-                 new Pregunta("¿Numero de DNI?")
-         });
-         encuesta.hacerPregunta().responder("Bien");
-         encuesta.hacerPregunta().responder("2");
-
-         var js = encuesta.toJSON();
-
-         Assertions.assertTrue(js.contains("¿Como estas?"));
-         Assertions.assertTrue(js.contains("¿Numero de DNI?"));
-         Assertions.assertTrue(js.contains("Bien"));
-         Assertions.assertTrue(js.contains("2"));
-     }
-    @Test
-    void  test10GuardarEncusta() throws IOException {
-        Encuesta encuesta = new Encuesta(new Pregunta[]{
-                new Pregunta("¿Como estas?"),
-                new Pregunta("¿Numero de DNI?")
-        });
-        encuesta.hacerPregunta().responder("Bien");
-        encuesta.hacerPregunta().responder("2");
-
-        Assertions.assertDoesNotThrow(()-> {encuesta.save("/home/maxinux/encuestaEJ.json");});
-    }
-    @Test
-    void  test11GuardarEncustaCSV() throws IOException {
-        Encuesta encuesta = new Encuesta(new Pregunta[]{
-                new Pregunta("¿Como estas?"),
-                new Pregunta("¿Numero de DNI?")
-        });
-        encuesta.hacerPregunta().responder("Bien");
-        encuesta.hacerPregunta().responder("2");
-
-        Assertions.assertDoesNotThrow(()-> {encuesta.save("/home/maxinux/encuestaEJ.csv");});
-    }
-
 }
-
-

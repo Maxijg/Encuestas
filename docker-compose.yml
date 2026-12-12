@@ -1,0 +1,46 @@
+# Entorno local. Ver docs/desarrollo-local.md.
+#
+#   docker compose up -d db              → solo Postgres (para correr el backend desde el IDE o ./gradlew run)
+#   docker compose --profile full up     → Postgres + backend en contenedores (front con `npm run dev`)
+#
+# El Postgres local escucha en el puerto 5433 (no 5432) para no chocar con un Postgres
+# instalado en la máquina. Se puede cambiar con DB_PORT.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: encuestas
+      POSTGRES_USER: encuestas
+      POSTGRES_PASSWORD: encuestas
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U encuestas -d encuestas"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["full"]
+    build: ./Encuesta
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENV: dev
+      PORT: 8080
+      DATABASE_URL: jdbc:postgresql://db:5432/encuestas
+      DB_USER: encuestas
+      DB_PASSWORD: encuestas
+      # Dentro del contenedor no hay Node: el front se corre aparte con `npm run dev`.
+      LAUNCH_FRONTEND: "false"
+      FRONTEND_URL: http://localhost:5175
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+    ports:
+      - "8080:8080"
+
+volumes:
+  datos-postgres:
