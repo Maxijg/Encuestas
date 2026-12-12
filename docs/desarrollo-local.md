@@ -43,16 +43,15 @@ Esta opción también sirve para **hostear en una PC** de la red local. Para exp
 
 ## Login del admin en local
 
-Hace falta un OAuth client de Google ([deploy.md](deploy.md#2-google-oauth) explica cómo crearlo) que tenga `http://localhost:5175` como origen autorizado.
+Hace falta un OAuth client de Google ([deploy.md](deploy.md#2-google-oauth) explica cómo crearlo) que tenga `http://localhost:5175` como origen autorizado. Después hay que completar el mismo Client ID en tres archivos, todos ignorados por git:
 
-1. Crear `Encuesta/.env` a partir de `Encuesta/.env.example` con:
-   ```
-   GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
-   ADMIN_EMAILS=tu-cuenta@gmail.com
-   ```
-   Con la opción B, exportar esas dos variables antes de `docker compose --profile full up`.
-2. En `Frontend/.env.development` completar `VITE_GOOGLE_CLIENT_ID` con el mismo client id.
-3. Reiniciar el backend y el front.
+| Archivo | Lo usa | Variables |
+|---|---|---|
+| `Encuesta/.env` (copiar desde `.env.example`) | `./gradlew run` | `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS` |
+| `.env` en la raíz del repo | `docker compose --profile full up` | `GOOGLE_CLIENT_ID`, `ADMIN_EMAILS` |
+| `Frontend/.env.development.local` | `npm run dev` (pisa a `.env.development`) | `VITE_GOOGLE_CLIENT_ID` |
+
+Reiniciar el backend y el front después de cambiarlos.
 
 ## Variables de entorno
 
