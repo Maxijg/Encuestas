@@ -32,6 +32,7 @@ public class TestConfiguracion {
         Assertions.assertTrue(config.sembrar());
         Assertions.assertTrue(config.lanzarFrontend());
         Assertions.assertEquals(List.of("http://localhost:5175"), config.frontendUrls());
+        Assertions.assertEquals(0, config.proxiesConfiables(), "En local no hay proxy delante");
     }
 
     @Test
@@ -40,6 +41,7 @@ public class TestConfiguracion {
                 "LAUNCH_FRONTEND", "true");
         Assertions.assertFalse(config.sembrar());
         Assertions.assertFalse(config.lanzarFrontend());
+        Assertions.assertEquals(1, config.proxiesConfiables(), "Render tiene un proxy delante");
         Assertions.assertEquals(List.of(BaseDeDatos.MIGRACIONES), BaseDeDatos.ubicacionesDeMigracion(config.sembrar()));
     }
 

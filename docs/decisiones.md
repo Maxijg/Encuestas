@@ -24,6 +24,7 @@ Si una decisión cambia, no se borra: se agrega una nueva entrada que la reempla
 | 017 | [Postgres local en el puerto 5433](#017) | Aceptada |
 | 018 | [`ReactLauncher` solo en dev](#018) | Aceptada |
 | 019 | [CSV protegido contra inyección de fórmulas](#019) | Aceptada |
+| 020 | [IP del límite de envíos: solo entradas de `X-Forwarded-For` agregadas por el proxy](#020) | Aceptada |
 
 ---
 
@@ -283,3 +284,17 @@ El puerto de Vite queda fijo en **5175** (`strictPort`) para que coincida con CO
 **Alternativas descartadas.**
 - Rechazar esos caracteres al responder: también bloquearía respuestas legítimas, como un teléfono `+54…` o un texto que empieza con guion.
 - Escaparlos al guardar en la base: ensuciaría los datos para el dashboard. El riesgo existe solo en la planilla, así que se resuelve en el export.
+
+## 020
+### IP del límite de envíos: solo entradas de `X-Forwarded-For` agregadas por el proxy
+**Contexto.** El límite de 10 envíos por minuto por IP ([010](#010)) tomaba la **primera** entrada de `X-Forwarded-For`. Esa entrada la escribe el cliente: con mandar un valor distinto en cada pedido se salteaba el límite.
+
+**Decisión.** Cada proxy agrega al **final** del header la IP desde la que recibió el pedido. Por eso se toma la entrada N-ésima desde la derecha, donde N = `TRUSTED_PROXY_HOPS`, la cantidad de proxies propios delante del backend:
+- default `1` en preview y prod (el balanceador de Render);
+- default `0` en dev (sin proxy: se usa la IP de la conexión).
+
+Lo implementa `EncuestaServer.ipDelCliente`.
+
+**Cómo ajustarlo.** Si en Render a todas las personas les aparece "demasiados envíos" a la vez, es que hay más de un proxy y la entrada que se toma es la IP de un proxy, compartida por todos. Hay que subir `TRUSTED_PROXY_HOPS`.
+
+**Alternativas descartadas.** Usar un header propio de la plataforma (`CF-Connecting-IP`, `True-Client-IP`) ata el código a un proveedor en particular y no está garantizado en Render.

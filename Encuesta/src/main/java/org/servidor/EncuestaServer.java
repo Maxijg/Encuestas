@@ -56,9 +56,23 @@ public class EncuestaServer {
     private final Predicate<String> esAdmin;
     private final List<String> origenesPermitidos;
     private final LimitadorDeEnvios limitador;
+    private final int proxiesConfiables;
 
+    /** Sin proxy delante (tests y desarrollo): la IP del cliente es la de la conexión. */
     public EncuestaServer(ServicioEncuestas servicio, ServicioJwt jwt, VerificadorGoogle google,
                           Predicate<String> esAdmin, List<String> origenesPermitidos, LimitadorDeEnvios limitador) {
+        this(servicio, jwt, google, esAdmin, origenesPermitidos, limitador, 0);
+    }
+
+    /**
+     * @param proxiesConfiables cantidad de proxies propios delante del backend que agregan
+     *                          una entrada a {@code X-Forwarded-For} (1 en Render); ver
+     *                          {@link #ipDelCliente(String, String, int)}
+     */
+    public EncuestaServer(ServicioEncuestas servicio, ServicioJwt jwt, VerificadorGoogle google,
+                          Predicate<String> esAdmin, List<String> origenesPermitidos, LimitadorDeEnvios limitador,
+                          int proxiesConfiables) {
+        this.proxiesConfiables = proxiesConfiables;
         this.servicio = servicio;
         this.jwt = jwt;
         this.google = google;
@@ -135,7 +149,7 @@ public class EncuestaServer {
     }
 
     private void recibirEnvio(Context ctx) {
-        if (!limitador.permitir(ipDe(ctx))) {
+        if (!limitador.permitir(ipDelCliente(ctx.header("X-Forwarded-For"), ctx.ip(), proxiesConfiables))) {
             ctx.status(429).json(new Pedidos.Error("Demasiados envíos seguidos. Probá de nuevo en un minuto.", null));
             return;
         }
@@ -239,12 +253,27 @@ public class EncuestaServer {
         }
     }
 
-    /** Render (y cualquier proxy) pone la IP real del cliente primera en X-Forwarded-For. */
-    private static String ipDe(Context ctx) {
-        String reenviada = ctx.header("X-Forwarded-For");
-        if (reenviada != null && !reenviada.isBlank()) {
-            return reenviada.split(",")[0].strip();
+    /**
+     * IP del cliente para el límite de envíos, resistente a {@code X-Forwarded-For} falsificado.
+     *
+     * <p>El cliente puede mandar el header con cualquier valor; cada proxy agrega al
+     * <em>final</em> la IP desde la que recibió el pedido. Por eso solo son confiables las
+     * últimas {@code proxiesConfiables} entradas: la que agregó el proxy más externo de los
+     * nuestros es la N-ésima desde la derecha. La primera entrada (la de la izquierda) la
+     * controla el cliente y no se usa nunca.
+     *
+     * @param reenviada         valor de X-Forwarded-For (puede ser null)
+     * @param ipDirecta         IP de la conexión TCP
+     * @param proxiesConfiables proxies propios delante del backend; 0 = no hay proxy
+     * @return la IP a usar como clave del límite
+     */
+    public static String ipDelCliente(String reenviada, String ipDirecta, int proxiesConfiables) {
+        if (proxiesConfiables <= 0 || reenviada == null || reenviada.isBlank()) {
+            return ipDirecta;
         }
-        return ctx.ip();
+        String[] entradas = reenviada.split(",");
+        int indice = Math.max(0, entradas.length - proxiesConfiables);
+        String ip = entradas[indice].strip();
+        return ip.isEmpty() ? ipDirecta : ip;
     }
 }

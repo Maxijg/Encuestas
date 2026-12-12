@@ -21,7 +21,8 @@ public record Configuracion(
         String jwtSecret,
         List<String> frontendUrls,
         boolean sembrar,
-        boolean lanzarFrontend
+        boolean lanzarFrontend,
+        int proxiesConfiables
 ) {
     static final String JWT_SECRET_DEV = "secreto-solo-para-desarrollo-local-no-usar-en-prod";
     static final String FRONTEND_DEV = "http://localhost:5175";
@@ -58,6 +59,13 @@ public record Configuracion(
 
         boolean lanzarFrontend = dev && Boolean.parseBoolean(valor(variables, "LAUNCH_FRONTEND", "true"));
 
+        // Cuántos proxies propios (p.ej. el balanceador de Render) agregan una entrada al final
+        // de X-Forwarded-For. En dev no hay proxy: se usa la IP de la conexión. Ver ADR 020.
+        int proxiesConfiables = Integer.parseInt(valor(variables, "TRUSTED_PROXY_HOPS", dev ? "0" : "1"));
+        if (proxiesConfiables < 0) {
+            throw new IllegalStateException("TRUSTED_PROXY_HOPS no puede ser negativo");
+        }
+
         return new Configuracion(
                 entorno,
                 puerto,
@@ -69,7 +77,8 @@ public record Configuracion(
                 jwtSecret,
                 lista(valor(variables, "FRONTEND_URL", dev ? FRONTEND_DEV : "")),
                 sembrar,
-                lanzarFrontend);
+                lanzarFrontend,
+                proxiesConfiables);
     }
 
     /** Sin el secreto del JWT, para que nunca termine en un log. */
@@ -77,7 +86,8 @@ public record Configuracion(
     public String toString() {
         return "Configuracion[entorno=" + entorno + ", puerto=" + puerto + ", db=" + db
                 + ", admins=" + adminEmails.size() + ", frontend=" + frontendUrls
-                + ", sembrar=" + sembrar + ", lanzarFrontend=" + lanzarFrontend + "]";
+                + ", sembrar=" + sembrar + ", lanzarFrontend=" + lanzarFrontend
+                + ", proxiesConfiables=" + proxiesConfiables + "]";
     }
 
     public boolean esAdmin(String email) {

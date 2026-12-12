@@ -186,6 +186,20 @@ public class TestEncuestaServer {
         });
     }
 
+    @Test
+    void ipDelClienteNoConfiaEnLoQueManda() {
+        // Sin proxy: siempre la IP de la conexión, aunque mande el header.
+        Assertions.assertEquals("10.0.0.9", EncuestaServer.ipDelCliente("1.1.1.1", "10.0.0.9", 0));
+        // Con 1 proxy (Render): la última entrada, que agregó el proxy.
+        Assertions.assertEquals("200.1.2.3", EncuestaServer.ipDelCliente("200.1.2.3", "10.0.0.9", 1));
+        Assertions.assertEquals("200.1.2.3",
+                EncuestaServer.ipDelCliente("1.1.1.1, 2.2.2.2, 200.1.2.3", "10.0.0.9", 1),
+                "Las entradas falsas que agrega el cliente a la izquierda se ignoran");
+        Assertions.assertEquals("200.1.2.3",
+                EncuestaServer.ipDelCliente("9.9.9.9, 200.1.2.3, 172.16.0.1", "10.0.0.9", 2));
+        Assertions.assertEquals("10.0.0.9", EncuestaServer.ipDelCliente(null, "10.0.0.9", 1));
+    }
+
     // ---------- Auth ----------
 
     @Test

@@ -51,7 +51,8 @@ public class Main {
                 verificadorGoogle(config),
                 config::esAdmin,
                 config.frontendUrls(),
-                new LimitadorDeEnvios(10, Duration.ofMinutes(1), reloj));
+                new LimitadorDeEnvios(10, Duration.ofMinutes(1), reloj),
+                config.proxiesConfiables());
         Javalin app = server.create();
         server.start(app, config.puerto());
 

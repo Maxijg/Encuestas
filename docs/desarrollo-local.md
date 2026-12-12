@@ -67,6 +67,7 @@ Hace falta un OAuth client de Google ([deploy.md](deploy.md#2-google-oauth) expl
 | `JWT_SECRET` | backend | secreto de dev | **Obligatorio** fuera de dev, mínimo 32 caracteres |
 | `FRONTEND_URL` | backend | `http://localhost:5175` | Orígenes permitidos por CORS, separados por coma |
 | `SEED` | backend | `true` (dev/preview) | Seeder del piloto. Con `ENV=prod` y `SEED=true` la app no arranca |
+| `TRUSTED_PROXY_HOPS` | backend | `0` (`1` fuera de dev) | Proxies propios delante del backend; define qué entrada de `X-Forwarded-For` es la IP real ([ADR 020](decisiones.md#020)) |
 | `LAUNCH_FRONTEND` | backend | `true` | Solo en dev: levantar `npm run dev` |
 | `VITE_API_URL` | front | `http://localhost:8080` | URL del backend |
 | `VITE_GOOGLE_CLIENT_ID` | front | – | El mismo client id |
