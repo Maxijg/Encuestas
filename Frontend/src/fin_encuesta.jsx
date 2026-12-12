@@ -1,8 +1,9 @@
+/** Pantalla final después de enviar. */
 function FinEncuesta() {
     return (
-        <div>
+        <div className="fin">
             <h1>¡Gracias por responder!</h1>
-            <p>Tus respuestas fueron enviadas.</p>
+            <p className="mensaje">Tus respuestas fueron enviadas.</p>
         </div>
     );
 }

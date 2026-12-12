@@ -5,25 +5,52 @@ plugins {
 group = 'org'
 version = '1.0-SNAPSHOT'
 
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:5.10.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testImplementation 'io.javalin:javalin-testtools:6.1.3'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
+    // Web
     implementation 'io.javalin:javalin:6.1.3'
     implementation 'org.slf4j:slf4j-simple:2.0.9'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.1'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.16.1'
+
+    // Base de datos
+    implementation 'org.postgresql:postgresql:42.7.4'
+    implementation 'com.zaxxer:HikariCP:5.1.0'
+    implementation 'org.flywaydb:flyway-core:10.20.1'
+    implementation 'org.flywaydb:flyway-database-postgresql:10.20.1'
+    implementation 'org.jdbi:jdbi3-core:3.45.4'
+    implementation 'org.jdbi:jdbi3-postgres:3.45.4'
+
+    // Auth
+    implementation 'com.google.api-client:google-api-client:2.7.0'
+    implementation 'com.auth0:java-jwt:4.4.0'
+
+    // Utilidades
+    implementation 'org.apache.commons:commons-csv:1.12.0'
+    implementation 'io.github.cdimascio:dotenv-java:3.0.2'
+
+    // Tests
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'io.javalin:javalin-testtools:6.1.3'
+    testImplementation 'org.testcontainers:postgresql:1.20.4'
+    testImplementation 'org.testcontainers:junit-jupiter:1.20.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 application {
     mainClass = 'org.Main'
     applicationName = 'encuestas'
 }
+
 test {
     useJUnitPlatform()
 }

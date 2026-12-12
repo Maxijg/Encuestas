@@ -1,9 +1,11 @@
 package org.guardador;
 
-import org.modelo.Respuesta;
+import org.modelo.Envio;
 
-import java.util.List;
-
+/**
+ * Donde se guardan los envíos de las encuestas.
+ * Debe ser idempotente: si llega dos veces un envío con la misma idempotencyKey, se guarda una sola vez.
+ */
 public interface GuardadorDeRespuestas {
-    public void guardar(List<Respuesta> respuestas);
+    void guardar(Envio envio);
 }
