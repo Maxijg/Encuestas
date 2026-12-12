@@ -26,7 +26,10 @@ No hace falta crear tablas: el backend las crea al arrancar.
 ## 2. Google OAuth
 
 1. https://console.cloud.google.com → crear o elegir un proyecto.
-2. *APIs y servicios → Pantalla de consentimiento de OAuth*: tipo **Externo**. Cargar nombre de la app y email de soporte. Como es de uso interno, no hace falta publicarla: alcanza con agregar las cuentas admin como *usuarios de prueba*.
+2. *APIs y servicios → Pantalla de consentimiento de OAuth*. Solo inician sesión los encuestadores; quienes responden nunca se loguean.
+   - Si los encuestadores tienen cuentas de **Google Workspace** con un dominio propio (`@empresa.com`) y el proyecto pertenece a esa organización: tipo **Interno**. Solo pueden entrar cuentas de ese dominio.
+   - Si usan cuentas **@gmail.com**: tipo **Externo**, porque Interno no está disponible sin Workspace. Dejar la app en modo **Prueba**, sin publicar, y cargar a cada encuestador como *usuario de prueba*. Así Google bloquea cualquier otra cuenta antes de llegar al backend. Se puede tener hasta 100 usuarios de prueba.
+   - En los dos casos, el backend además solo acepta los emails de `ADMIN_EMAILS`. Al sumar un encuestador hay que agregarlo en los dos lugares.
 3. *Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web*.
 4. En **Orígenes de JavaScript autorizados** agregar:
    - `http://localhost:5175` (desarrollo)
