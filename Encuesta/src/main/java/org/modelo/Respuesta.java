@@ -1,19 +1,13 @@
 package org.modelo;
 
-import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
 
-public class Respuesta {
-    private Object valor;
-
-    public  Respuesta(Object unaRespuesta){
-        valor = unaRespuesta;
-    };
-
-    public  Object getValor(){
-        return valor;
-    }
-
-    public void guardarEnLista(ArrayList<String> unaLista){
-        unaLista.add(valor.toString());
-    }
+/**
+ * La respuesta ya validada y normalizada de una pregunta, tal como se guarda.
+ * opciones: códigos elegidos (vacía en abiertas). texto: respuesta abierta o "¿Cuál?".
+ * numero: valor numérico de una abierta con formato entero/decimal.
+ */
+public record Respuesta(UUID preguntaId, List<Integer> opciones, String texto, BigDecimal numero) {
 }

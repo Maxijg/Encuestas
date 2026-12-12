@@ -1,28 +1,8 @@
-import { useEffect, useState } from "react";
-import "./pregunta.css"
+import OpcionesLista from "./opciones_lista";
 
-function PreguntaCerrada({ pregunta , onResponder}) {
-    const [respuesta , setRespuesta] = useState(null)
-    
-    return (
-        <div>
-            <ul className="opciones">
-                {pregunta.respuestasCerradas.map((opcion) => (
-                <li key={opcion} className="opcion" onClick={() => setRespuesta(opcion)}>
-                    <div className={`bullet ${respuesta === opcion ? "seleccionado" : ""}`} />
-                     <span>{opcion}</span>
-                </li>
-                 ))}
-            </ul>
-            
-            <button className="btn-siguiente"
-                onClick={() => onResponder(respuesta)}
-            >
-                Siguiente
-            </button>
-        
-        </div>
-    );
+/** Cerrada: se elige una sola opción. */
+function PreguntaCerrada({ pregunta, valor, onCambio }) {
+  return <OpcionesLista pregunta={pregunta} valor={valor} onCambio={onCambio} multiple={false} />;
 }
 
 export default PreguntaCerrada;

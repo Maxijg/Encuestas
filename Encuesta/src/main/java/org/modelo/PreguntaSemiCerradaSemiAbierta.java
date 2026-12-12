@@ -1,34 +1,32 @@
 package org.modelo;
 
-import org.eclipse.jetty.websocket.server.internal.DelegatedServerUpgradeRequest;
-import org.serializadores.DatosPregunta;
+import org.modelo.reglas.ReglasPregunta;
 
-public class PreguntaSemiCerradaSemiAbierta extends PreguntaRespuestasCerradas{
+import java.util.List;
+import java.util.UUID;
 
+/** Una sola opción; alguna opción (p.ej. "Otro") puede pedir un "¿Cuál?". */
+public class PreguntaSemiCerradaSemiAbierta extends PreguntaRespuestasCerradas {
 
-    public PreguntaSemiCerradaSemiAbierta(String unEnunciado, String[] respuestasCerradas){
-        super(unEnunciado, respuestasCerradas);
+    public static final String TIPO = "Semi-Cerrada";
+
+    public PreguntaSemiCerradaSemiAbierta(UUID id, String codigo, String enunciado, boolean obligatoria,
+                                          List<Opcion> opciones, ReglasPregunta reglas) {
+        super(id, codigo, enunciado, obligatoria, opciones, reglas);
     }
 
     @Override
-    public void responder(String unaRespuesta) {
-        setRespuestaSemiCerradSemiAbierta(unaRespuesta);
-        seRespondio();
+    public String tipo() {
+        return TIPO;
     }
 
     @Override
-    public void iniciarDatos(DatosPregunta datos){
-        super.iniciarDatos(datos);
-        datos.tipoDePregunta = "Semi-Cerrada";
+    protected boolean permiteTextoLibre() {
+        return true;
     }
 
-    public void setRespuestaSemiCerradSemiAbierta(String unaRespuesta){
-        if (super.estaEntreLasOpciones(unaRespuesta)){
-            setRespuesta(unaRespuesta);
-
-        }
-        else{
-            respuesta = new Respuesta(unaRespuesta);
-        }
+    @Override
+    public PreguntaSemiCerradaSemiAbierta copiar(UUID nuevoId) {
+        return new PreguntaSemiCerradaSemiAbierta(nuevoId, codigo, enunciado, obligatoria, opciones, reglas);
     }
 }

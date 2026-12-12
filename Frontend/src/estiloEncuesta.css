@@ -1,8 +1,11 @@
+/* Marco de la pantalla de responder (/e/:slug). */
+
 .encuesta {
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
+    padding: 16px;
 }
 
 .recuadro {
@@ -11,7 +14,14 @@
     border-radius: 16px;
     padding: 48px;
     width: 600px;
+    max-width: 100%;
     box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 600px) {
+    .recuadro {
+        padding: 28px 20px;
+    }
 }
 
 .titulo-pregunta {
@@ -20,4 +30,52 @@
     font-weight: 600;
     margin-bottom: 32px;
     color: var(--text);
+}
+
+.opcional {
+    font-weight: 400;
+    font-size: 0.9rem;
+    color: var(--text-soft);
+}
+
+.progreso,
+.descripcion,
+.mensaje {
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+}
+
+.fin {
+    text-align: center;
+}
+
+.fin h1 {
+    margin-bottom: 12px;
+}
+
+.errores {
+    list-style: none;
+    margin: 16px auto 0;
+    max-width: 420px;
+    color: #b91c1c;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.navegacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 32px;
+}
+
+/* Fuera de la pantalla en vez de display:none: algunos bots ignoran campos ocultos así. */
+.honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
 }

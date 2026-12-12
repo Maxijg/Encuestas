@@ -1,62 +1,84 @@
 package org;
 
 import io.javalin.Javalin;
-import org.modelo.*;
+import org.auth.ServicioJwt;
+import org.auth.VerificadorGoogle;
+import org.auth.VerificadorGoogleReal;
+import org.config.Configuracion;
+import org.config.Entorno;
+import org.guardador.GuardadorPostgres;
+import org.persistencia.BaseDeDatos;
+import org.persistencia.LectorDeEnviosPostgres;
+import org.persistencia.RepositorioEncuestasPostgres;
+import org.servicio.ServicioEncuestas;
 import org.servidor.EncuestaServer;
+import org.servidor.LimitadorDeEnvios;
 import org.servidor.ReactLauncher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.file.Path;
-import java.util.Map;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Optional;
 
-
+/**
+ * Punto de entrada. Lee la configuración, conecta la base (aplicando migraciones y,
+ * en dev/preview, el seeder), arma el servidor y lo arranca.
+ * En dev además levanta el front con ReactLauncher (se apaga con LAUNCH_FRONTEND=false).
+ */
 public class Main {
 
-    private static final int FRONTEND_PORT = 5175;
-    private static final String FRONTEND_DIR = "../Frontend"; // relative to backend/
+    private static final Logger LOG = LoggerFactory.getLogger(Main.class);
+    private static final String FRONTEND_DIR = "../Frontend"; // relativo a Encuesta/
 
-    public static void main(String[] args) throws IOException, InterruptedException {
+    public static void main(String[] args) throws Exception {
+        Configuracion config = Configuracion.desdeEntorno();
+        LOG.info("Entorno {} · base {} · seeder {}", config.entorno(), config.db(), config.sembrar() ? "sí" : "no");
 
-        int puerto = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
-        boolean produccion = "prod".equals(System.getenv("ENV"));
+        BaseDeDatos base = new BaseDeDatos(config.db(), config.sembrar());
+        Clock reloj = Clock.systemUTC();
 
+        LectorDeEnviosPostgres lector = new LectorDeEnviosPostgres(base.jdbi());
+        ServicioEncuestas servicio = new ServicioEncuestas(
+                new RepositorioEncuestasPostgres(base.jdbi()),
+                new GuardadorPostgres(base.jdbi()),
+                lector,
+                reloj);
 
-        // 1. Contruir encuesta
-        Encuesta encuesta_1 = new Encuesta(new Pregunta[]{
-                new PreguntaRespuestasCerradas("¿Cúal es su sexo (como figura en el DNI)?", new String[]{"M","F","X"}),
-                new Pregunta("¿Cuál es su edad (en años cumplidos)?"),
+        EncuestaServer server = new EncuestaServer(
+                servicio,
+                new ServicioJwt(config.jwtSecret(), reloj),
+                verificadorGoogle(config),
+                config::esAdmin,
+                config.frontendUrls(),
+                new LimitadorDeEnvios(10, Duration.ofMinutes(1), reloj));
+        Javalin app = server.create();
+        server.start(app, config.puerto());
 
-        });
-
-        // 2. Start the Javalin backend
-        EncuestaServer server = new EncuestaServer(encuesta_1);
-        Javalin app_encuesta = server.create();
-        server.start(app_encuesta,puerto);
-
-        // 3. Launch React frontend via ProcessBuilder
-        if(!produccion) {
-            System.out.println("\n⚛  Starting React frontend...");
-            ReactLauncher reactLauncher = new ReactLauncher(FRONTEND_DIR);
-            Process procesoReact = reactLauncher.start();
-
-            // 4. Print the local link
-            Thread.sleep(2000); // give React a moment to boot
-            System.out.println("\n🌐 Encuesta lista!");
-            System.out.println("👉  Open: http://localhost:" + FRONTEND_PORT);
-
-            Runtime.getRuntime().addShutdownHook(new Thread(procesoReact::destroy));
+        Optional<Process> front = Optional.empty();
+        if (config.lanzarFrontend() && config.entorno() == Entorno.DEV) {
+            try {
+                front = Optional.of(new ReactLauncher(FRONTEND_DIR).start());
+                LOG.info("Front en http://localhost:5175 · encuesta de ejemplo: http://localhost:5175/e/piloto");
+            } catch (Exception e) {
+                LOG.warn("No se pudo levantar el front ({}). Corré `npm run dev` en Frontend/.", e.getMessage());
+            }
         }
-        // Keep the JVM alive
-        Runtime.getRuntime().addShutdownHook(new Thread(() ->
-                System.out.println("\n👋 Shutting down...")
-        ));
 
-
-
+        Optional<Process> procesoFront = front;
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            LOG.info("Apagando...");
+            procesoFront.ifPresent(Process::destroy);
+            app.stop();
+            base.close();
+        }));
     }
 
+    private static VerificadorGoogle verificadorGoogle(Configuracion config) {
+        if (config.googleClientId().isBlank()) {
+            LOG.warn("GOOGLE_CLIENT_ID no está configurado: el login del admin no va a funcionar.");
+            return token -> Optional.empty();
+        }
+        return new VerificadorGoogleReal(config.googleClientId());
+    }
 }
-

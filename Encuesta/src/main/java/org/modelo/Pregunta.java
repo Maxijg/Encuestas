@@ -1,75 +1,102 @@
 package org.modelo;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.serializadores.DatosPregunta;
+import org.modelo.reglas.ReglasPregunta;
+import org.modelo.reglas.ValidadorFormato;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
-public class Pregunta extends ClassPregunta {
+/**
+ * Pregunta abierta (texto libre, con reglas de formato opcionales).
+ * Es la raíz de la jerarquía: las preguntas de opciones extienden de acá.
+ * Las preguntas son definiciones inmutables: no guardan la respuesta de nadie,
+ * solo saben validar y normalizar lo que se les responde.
+ */
+public class Pregunta {
 
-    private EstadoPregunta estado = new EstadoPreguntaSinResponder(this);
-    public Respuesta respuesta = new RespuestaVacia();
-    private String enunciado ;
+    public static final String TIPO = "Abierta";
 
-    public Pregunta(String unEnunciado){
-        enunciado = unEnunciado;
+    protected final UUID id;
+    protected final String codigo;
+    protected final String enunciado;
+    protected final boolean obligatoria;
+    protected final ReglasPregunta reglas;
+
+    public Pregunta(UUID id, String codigo, String enunciado, boolean obligatoria, ReglasPregunta reglas) {
+        this.id = id;
+        this.codigo = codigo;
+        this.enunciado = enunciado;
+        this.obligatoria = obligatoria;
+        this.reglas = ReglasPregunta.oNinguna(reglas);
     }
 
-    public Pregunta(Pregunta otraPregunta){
-        enunciado = otraPregunta.enunciado;
-        EstadoPregunta estado = new EstadoPreguntaSinResponder(this);
-        Respuesta respuesta = new RespuestaVacia();
+    public String tipo() {
+        return TIPO;
     }
 
-    @Override
-    public String toString(){
+    public UUID id() {
+        return id;
+    }
+
+    public String codigo() {
+        return codigo;
+    }
+
+    public String enunciado() {
         return enunciado;
     }
 
-    public Pregunta copiar(){
-        return new Pregunta(this);
+    public boolean obligatoria() {
+        return obligatoria;
     }
 
-    public String getEnunciado(){return enunciado;}
-
-    public void setRespuesta(Object unaRespuesta){
-        respuesta = new Respuesta(unaRespuesta);
+    public ReglasPregunta reglas() {
+        return reglas;
     }
 
-    public void responder(String unaRespuesta){
-        setRespuesta(unaRespuesta);
-        seRespondio();
+    public List<Opcion> opciones() {
+        return List.of();
     }
 
-    public Respuesta respuesta(){
-        return respuesta;
+    /** Copia de la definición con otro id (para duplicar encuestas). */
+    public Pregunta copiar(UUID nuevoId) {
+        return new Pregunta(nuevoId, codigo, enunciado, obligatoria, reglas);
     }
 
-    public void seRespondio(){
-        estado = estado.responder();
+    /** Errores de lo respondido. valor puede ser null (pregunta sin responder). */
+    public List<String> validar(ValorRespuesta valor) {
+        String texto = valor == null ? "" : valor.textoLimpio();
+        if (texto.isEmpty()) {
+            return obligatoria ? List.of("Esta pregunta es obligatoria") : List.of();
+        }
+        return ValidadorFormato.validar(texto, reglas);
     }
 
-    public void cargarRespuesta(ArrayList<String> unaListaDeRespuesta){
-        respuesta.guardarEnLista(unaListaDeRespuesta);
+    /** Respuesta lista para guardar. Asume que validar() no devolvió errores. */
+    public Respuesta normalizar(ValorRespuesta valor) {
+        String texto = valor == null ? "" : valor.textoLimpio();
+        if (texto.isEmpty()) {
+            return new Respuesta(id, List.of(), null, null);
+        }
+        return new Respuesta(id, List.of(), texto, ValidadorFormato.numero(texto, reglas).orElse(null));
     }
 
-    public void iniciarDatos(DatosPregunta datos){
-        datos.enunciadoDeUnaPregunta =enunciado;
-        datos.tipoDePregunta = "Abierta";
-
+    /** Errores en la definición hecha por el admin. */
+    public List<String> validarDefinicion() {
+        List<String> errores = new ArrayList<>();
+        if (codigo == null || codigo.isBlank()) {
+            errores.add("Falta el código de la pregunta");
+        }
+        if (enunciado == null || enunciado.isBlank()) {
+            errores.add("Falta el enunciado");
+        }
+        errores.addAll(ValidadorFormato.validarDefinicion(reglas));
+        return errores;
     }
 
-    public void cargarDatos(ArrayList<DatosPregunta> unaLista){
-        DatosPregunta datos = new DatosPregunta(this);
-        unaLista.add(datos);
-    }
-
-    public void agregarRespondida(ArrayList<String[]> lista_de_preguntas){
-        String[] pregunta_y_respuesta = new String[]{enunciado, valorDeRepuesta()};
-        lista_de_preguntas.add(pregunta_y_respuesta);
-    }
-
-    public String valorDeRepuesta() {
-        return respuesta.getValor().toString().strip();
+    @Override
+    public String toString() {
+        return codigo + " " + enunciado;
     }
 }
