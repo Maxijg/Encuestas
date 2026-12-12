@@ -15,14 +15,13 @@ import java.util.Map;
 
 public class Main {
 
-    private static final int FRONTEND_PORT = 5173;
+    private static final int FRONTEND_PORT = 5175;
     private static final String FRONTEND_DIR = "../Frontend"; // relative to backend/
 
     public static void main(String[] args) throws IOException, InterruptedException {
 
         int puerto = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         boolean produccion = "prod".equals(System.getenv("ENV"));
-
 
 
         // 1. Contruir encuesta
@@ -38,7 +37,7 @@ public class Main {
         server.start(app_encuesta,puerto);
 
         // 3. Launch React frontend via ProcessBuilder
-        if(produccion) {
+        if(!produccion) {
             System.out.println("\n⚛  Starting React frontend...");
             ReactLauncher reactLauncher = new ReactLauncher(FRONTEND_DIR);
             Process procesoReact = reactLauncher.start();

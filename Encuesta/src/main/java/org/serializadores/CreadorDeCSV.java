@@ -11,11 +11,12 @@ import java.util.ArrayList;
 public class CreadorDeCSV {
 
     static public void crearPara(Encuesta unaEncuesta, String pathDeGuardado) {
-        String cabezasDeColumnas = "Pregunta,Respuesta";
 
         ArrayList<String[]> preguntasYRespuestas = unaEncuesta.paresEnunciadoRespuesta();
 
-        String filas = filasDelArchivoParaLasPreguntas(preguntasYRespuestas);
+        String cabezasDeColumnas = armarCabezasDeColumnaConLasPreguntas(preguntasYRespuestas);
+
+        String filas = filasDelArchivoConLasRespuestas(preguntasYRespuestas);
 
         String archivoCSV = cabezasDeColumnas + "\n" + filas;
 
@@ -27,13 +28,21 @@ public class CreadorDeCSV {
 
     }
 
+    private static String armarCabezasDeColumnaConLasPreguntas(ArrayList<String[]> preguntasYRespuestas) {
+        StringBuilder cabezasColumnas = new StringBuilder();
+        for (String[] par : preguntasYRespuestas){
+            cabezasColumnas.append(par[0]).append(",");
+        }
+        return cabezasColumnas.toString();
+    }
+
     @NotNull
-    private static String filasDelArchivoParaLasPreguntas(ArrayList<String[]> preguntasYRespuestas) {
-        String filas = "";
+    private static String filasDelArchivoConLasRespuestas(ArrayList<String[]> preguntasYRespuestas) {
+        StringBuilder filas = new StringBuilder();
 
         for (String[] par : preguntasYRespuestas){
-            filas = filas + par[0] + "," +  par[1] + "\n";
+            filas.append(par[1]).append(",");
         }
-        return filas;
+        return filas.toString();
     }
 }
