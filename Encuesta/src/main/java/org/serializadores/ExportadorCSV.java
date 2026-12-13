@@ -56,16 +56,17 @@ public class ExportadorCSV {
     }
 
     public List<String> encabezados() {
-        List<String> columnas = new ArrayList<>(List.of("envio_id", "enviado_en"));
+        List<String> columnas = new ArrayList<>(List.of());//new ArrayList<>(List.of("envio_id", "enviado_en"));
         for (Pregunta pregunta : encuesta.preguntas()) {
             String codigo = pregunta.codigo();
+            String enunciado = pregunta.enunciado();
             if (pregunta.opciones().isEmpty()) {
-                columnas.add(codigo);
+                columnas.add(enunciado);
                 continue;
             }
             if (encuesta.formatoExport() == FormatoExport.AMBOS) {
                 columnas.add(codigo + "_cod");
-                columnas.add(codigo + "_texto");
+                columnas.add(enunciado + "_texto");
             } else {
                 columnas.add(codigo);
             }
@@ -82,8 +83,8 @@ public class ExportadorCSV {
             porPregunta.put(respuesta.preguntaId(), respuesta);
         }
         List<String> fila = new ArrayList<>();
-        fila.add(envio.id().toString());
-        fila.add(envio.enviadoEn().atZone(ZONA).toOffsetDateTime().toString());
+        //fila.add(envio.id().toString());
+        //fila.add(envio.enviadoEn().atZone(ZONA).toOffsetDateTime().toString());
         for (Pregunta pregunta : encuesta.preguntas()) {
             Respuesta respuesta = porPregunta.get(pregunta.id());
             if (pregunta.opciones().isEmpty()) {
